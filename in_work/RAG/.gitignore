@@ -1,0 +1,19 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environments (rebuilt with uv sync, never committed)
+.venv/
+venv/
+
+# Data: corpus, index, outputs, model weights (too large, generated)
+data/
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/
