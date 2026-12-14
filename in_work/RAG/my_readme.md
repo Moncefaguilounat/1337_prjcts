@@ -50,3 +50,7 @@ Separator >
 ---
 
 the moulinette accepts a result list shorter than k?
+
+---
+
+what are the differences between TF-IDF and BM25 , with the explanations of what is TF-IDF
