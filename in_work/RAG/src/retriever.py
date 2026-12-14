@@ -150,3 +150,35 @@ def rank(scores: Dict[int, float]) -> List[tuple]:
         A list of (chunk_number, score) pairs, best first.
     """
     return sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+
+
+def remove_identical(ranked: List[tuple], records: List[dict], k: int) -> List[int]:
+    """Keep the best chunks, dropping exact copies of a span already kept.
+
+    Two chunks are copies only when file path, first character and last
+    character are all the same. Overlapping chunks are kept.
+
+    Args:
+        ranked: (chunk_number, score) pairs, best first, from rank().
+        records: The chunk records of the index, in chunk-number order.
+        k: The most chunk numbers to return.
+
+    Returns:
+        Up to k chunk numbers, best first.
+    """
+    kept: List[int] = []
+    seen = set()
+    for chunk_number, _ in ranked:
+        record = records[chunk_number]
+        key = (
+            record["file_path"],
+            record["first_character_index"],
+            record["last_character_index"],
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(chunk_number)
+        if len(kept) == k:
+            break
+    return kept
