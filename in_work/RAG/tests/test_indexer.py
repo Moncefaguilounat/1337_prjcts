@@ -15,7 +15,6 @@ import pytest
 from src.indexer import (
     DEFAULT_MAX_CHUNK_SIZE,
     INDEX_FILE_NAME,
-    INDEX_FORMAT_VERSION,
     MAX_ALLOWED_CHUNK_SIZE,
     _average,
     build_index,
@@ -239,11 +238,6 @@ def test_file_that_is_not_utf8_stops_the_run(tmp_path):
 
 # ---------------------------------------------------------------- saving and loading
 
-def test_index_records_its_format_version(tmp_path):
-    root, corpus, index = build(tmp_path, STANDARD_FILES)
-    show(f"format_version: {index['format_version']}")
-    assert index["format_version"] == INDEX_FORMAT_VERSION == 1
-
 
 def test_saved_index_loads_back_unchanged_and_is_compact(tmp_path):
     root, corpus, index = build(tmp_path, STANDARD_FILES)
@@ -264,13 +258,3 @@ def test_index_corpus_builds_and_saves_in_one_call(tmp_path):
     assert path.resolve() == expected
     loaded = load_index(path)
     assert len(loaded["chunks"]) > 0
-
-
-@pytest.mark.xfail(strict=True, reason="load_index does not check format_version yet")
-def test_load_rejects_a_file_with_another_format_version(tmp_path):
-    root, corpus, index = build(tmp_path, STANDARD_FILES)
-    index["format_version"] = 99
-    path = save_index(index, tmp_path / "out")
-    show("a file with format_version 99 should be refused by load_index")
-    with pytest.raises(ValueError):
-        load_index(path)

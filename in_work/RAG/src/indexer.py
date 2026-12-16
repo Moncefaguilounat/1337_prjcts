@@ -23,7 +23,6 @@ INDEXED_EXTENSIONS = frozenset({".py", ".md", ".txt"})
 MAX_ALLOWED_CHUNK_SIZE = 2000
 DEFAULT_MAX_CHUNK_SIZE = 2000
 INDEX_FILE_NAME = "index.json"
-INDEX_FORMAT_VERSION = 1
 
 
 def find_source_files(corpus_dir: Path) -> List[Path]:
@@ -106,7 +105,6 @@ def build_index(corpus_dir: Path, project_root: Path, max_chunk_size: int) -> di
 
     Returns:
         A dictionary ready to be saved as JSON, with these keys:
-        - "format_version": the version of this file layout.
         - "max_chunk_size": the limit used to build the chunks.
         - "chunks": one record per chunk, in chunk-number order. Each record has
           "file_path", "first_character_index", "last_character_index",
@@ -151,7 +149,6 @@ def build_index(corpus_dir: Path, project_root: Path, max_chunk_size: int) -> di
     breadcrumb_lengths = [len(tokens) for tokens in breadcrumb_tokens]
 
     return {
-        "format_version": INDEX_FORMAT_VERSION,
         "max_chunk_size": max_chunk_size,
         "chunks": records,
         "corpus_table": build_table(corpus_tokens),

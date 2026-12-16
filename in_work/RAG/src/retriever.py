@@ -4,16 +4,6 @@ The retriever only reads the index. It never changes the index, and it
 never reads chunk text while it scores. Scores come from the saved tables.
 """
 
-#BM25 is a method for giving a relevance score
-#to each document based on the words in a search question.
-
-#BM25 is a lexical retrieval method. It finds text that shares useful words with the query.
-
-#BM25 rewards chunks that contain the query's important words, 
-#gives more importance to rare words, limits the reward for repetition,
-#and adjusts for chunk length
-
-
 import logging
 import math
 from typing import Dict, List, Optional
@@ -25,7 +15,7 @@ DEFAULT_K = 10
 MAX_K = 50
 DEFAULT_K1 = 1.5
 DEFAULT_B = 0.75
-DEFAULT_BREADCRUMB_WEIGHT = 0.0
+DEFAULT_BREADCRUMB_WEIGHT = 0.5
 
 no_match_logger = logging.getLogger("retriever.no_match")
 
@@ -169,6 +159,8 @@ def remove_identical(ranked: List[tuple], records: List[dict], k: int) -> List[i
     kept: List[int] = []
     seen = set()
     for chunk_number, _ in ranked:
+        if len(kept) >= k:
+            break
         record = records[chunk_number]
         key = (
             record["file_path"],
@@ -179,6 +171,77 @@ def remove_identical(ranked: List[tuple], records: List[dict], k: int) -> List[i
             continue
         seen.add(key)
         kept.append(chunk_number)
-        if len(kept) == k:
-            break
     return kept
+
+
+def search(
+    question: str,
+    index: dict,
+    k: int,
+    k1: float = DEFAULT_K1,
+    b: float = DEFAULT_B,
+    breadcrumb_weight: float = DEFAULT_BREADCRUMB_WEIGHT,
+    question_id: str = "",
+) -> List[MinimalSource]:
+    """Return up to k sources for one question, best first.
+
+    Args:
+        question: The question text.
+        index: The dictionary loaded by load_index.
+        k: How many sources to return, from 1 to MAX_K.
+        k1: The repeat setting. Default 1.5.
+        b: The length setting. Default 0.75.
+        breadcrumb_weight: How much breadcrumb points count. 0 turns them off.
+        question_id: Only used in the no-match log line.
+
+    Returns:
+        A list of MinimalSource, with file_path and the two character
+        positions. It holds min(k, number of matches) items. It is empty
+        when no question word matches, and that case is logged.
+
+    k is not checked here. The pipeline checks it once, before the first
+    question, with check_k. The single-query command must do the same.
+    """
+    words = query_words(question)
+    records = index["chunks"]
+    chunk_count = len(records)
+
+    scores = score_table(
+        words,
+        index["corpus_table"],
+        index["corpus_lengths"],
+        index["average_corpus_length"],
+        chunk_count,
+        k1,
+        b,
+    )
+
+    if breadcrumb_weight > 0:
+        crumb_scores = score_table(
+            words,
+            index["breadcrumb_table"],
+            index["breadcrumb_lengths"],
+            index["average_breadcrumb_length"],
+            chunk_count,
+            k1,
+            b,
+        )
+        for chunk_number, points in crumb_scores.items():
+            scores[chunk_number] = scores.get(chunk_number, 0.0) + breadcrumb_weight * points
+
+    if not scores:
+        no_match_logger.warning(
+            "no match | question_id=%s | question=%r | words=%s",
+            question_id, question, words,
+        )
+        return []
+
+    kept = remove_identical(rank(scores), records, k)
+    return [
+        MinimalSource(
+            file_path=records[number]["file_path"],
+            first_character_index=records[number]["first_character_index"],
+            last_character_index=records[number]["last_character_index"],
+        )
+        for number in kept
+    ]

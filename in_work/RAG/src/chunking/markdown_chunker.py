@@ -230,44 +230,6 @@ def group_units(flags: list[bool], first: int, last: int) -> list[tuple[int, int
     return units
 
 
-def split_large_fence(
-    lines: list[str],
-    starts: list[int],
-    text: str,
-    first: int,
-    last: int,
-    max_size: int,
-) -> list[tuple[int, int]]:
-    """Cut a fenced block at its blank lines, only when the whole block is too big.
-
-    Arguments:
-        lines: every line of the file, as returned by get_lines.
-        starts: the start character of every line, from build_line_starts.
-        text: the whole file text.
-        first: 0-based index of the opening fence line.
-        last: 0-based index of the closing fence line.
-        max_size: the largest allowed chunk size in characters.
-
-    Returns:
-        A list of (first_line, last_line) pairs, 0-based and inclusive.
-        A block that fits is returned as one pair. A bigger block is cut
-        after each blank line, so each pair is one paragraph of the block.
-        The blank line stays with the paragraph above it.
-    """
-    block_start, block_end = lines_to_span(starts, len(text), first, last)
-    if block_end - block_start <= max_size:
-        return [(first, last)]
-
-    pieces: list[tuple[int, int]] = []
-    piece_first = first
-    for line_number in range(first, last):
-        if lines[line_number].strip() == "":
-            pieces.append((piece_first, line_number))
-            piece_first = line_number + 1
-    pieces.append((piece_first, last))
-    return pieces
-
-
 def chunk_markdown(file_path: str, text: str, max_size: int) -> list[Chunk]:
     """Turn the text of one Markdown or plain-text file into chunks."""
     starts = build_line_starts(text)
@@ -276,7 +238,6 @@ def chunk_markdown(file_path: str, text: str, max_size: int) -> list[Chunk]:
 
     lines = get_lines(text, starts)
     flags = find_flags(lines)
-    fence_flags = find_fence_flags(lines)
     headings = find_headings(lines, flags)
     is_blank = [not line.strip() for line in lines]
 
@@ -285,12 +246,7 @@ def chunk_markdown(file_path: str, text: str, max_size: int) -> list[Chunk]:
         breadcrumb = section_breadcrumb(headings, first, last)
         units: list[tuple[int, int, None]] = []
         for unit_first, unit_last in group_units(flags, first, last):
-            if fence_flags[unit_first]:
-                pieces = split_large_fence(
-                    lines, starts, text, unit_first, unit_last, max_size
-                )
-            else:
-                pieces = [(unit_first, unit_last)]
+            pieces = [(unit_first, unit_last)]
             for piece_first, piece_last in pieces:
                 units.append((piece_first, piece_last, None))
         for span_start, span_end, _ in pack_units(starts, len(text), units, max_size):

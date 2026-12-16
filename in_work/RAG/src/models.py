@@ -1,14 +1,9 @@
 """Pydantic data models exchanged between the stages of the RAG pipeline.
 
-These follow section VI.4 of the subject. They are the contract between
+These follow what the subject stated. They are the contract between
 the indexer, the retriever, the pipeline and the JSON files on disk.
 """
 
-"""Pydantic data models exchanged between the stages of the RAG pipeline.
-
-These follow section VI.4 of the subject. They are the contract between
-the indexer, the retriever, the pipeline and the JSON files on disk.
-"""
 
 import uuid
 from typing import List
